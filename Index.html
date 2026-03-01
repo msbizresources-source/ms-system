@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Restaurant Ordering (Single File)</title>
+
+<!-- Fonts (CDN). Remove if you need fully-offline hosting. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..900,0..100&family=Manrope:wght@200..800&display=swap"
+      rel="stylesheet"
+    />
+
+<style>
+      :root {
+        --bg: #0b0e14;
+        --bg2: #0e1220;
+        --card: rgba(255, 255, 255, 0.06);
+        --card2: rgba(255, 255, 255, 0.08);
+        --border: rgba(255, 255, 255, 0.12);
+        --text: rgba(255, 255, 255, 0.92);
+        --muted: rgba(255, 255, 255, 0.64);
+        --primary: #9cff57;
+        --primaryText: #0b0e14;
+        --accent: #ff6a3d;
+        --shadow: 0 18px 70px rgba(0, 0, 0, 0.55);
+        --radius: 18px;
+      }
+
+* { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: "Manrope", ui-sans-serif, system-ui;
+        color: var(--text);
+        background: radial-gradient(1200px 700px at 15% 10%, rgba(156, 255, 87, 0.12), transparent 60%),
+          radial-gradient(900px 500px at 85% 20%, rgba(255, 106, 61, 0.10), transparent 55%),
+          radial-gradient(700px 500px at 50% 95%, rgba(130, 160, 255, 0.10), transparent 60%),
+          linear-gradient(180deg, var(--bg), #070a10);
+      }
+
+.noise {
+        pointer-events: none;
+        position: fixed;
+        inset: 0;
+        opacity: 0.06;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+      }
+
+.wrap { max-width: 1100px; margin: 0 auto; padding: 24px 16px 96px; }
+
+header {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        backdrop-filter: blur(10px);
+        background: rgba(11, 14, 20, 0.62);
+        border-bottom: 1px solid rgba(255,255,255,0.08);
+      }
+      .topbar {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 12px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+      .logo {
+        width: 42px;
+        height: 42px;
+        border-radius: 14px;
+        display: grid;
+        place-items: center;
+        background: rgba(156, 255, 87, 0.14);
+        border: 1px solid rgba(156, 255, 87, 0.25);
+        box-shadow: var(--shadow);
+      }
+      .brand h1 {
+        font-family: "Fraunces", ui-serif, Georgia;
+        font-variation-settings: "SOFT" 70;
+        margin: 0;
+        font-size: 18px;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .sub { margin-top: 2px; font-size: 12px; color: var(--muted); }
+
+.pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        border: 1px solid rgba(255,255,255,0.10);
+        background: rgba(255,255,255,0.05);
+        color: var(--text);
+        cursor: pointer;
+        text-decoration: none;
+        user-select: none;
+      }
+      .pill:hover { background: rgba(255,255,255,0.08); }
+
+.gridHero {
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 18px;
+        margin-top: 22px;
+      }
+      @media (max-width: 900px) {
+        .gridHero { grid-template-columns: 1fr; }
+      }
+
+.card {
+        border: 1px solid rgba(255,255,255,0.10);
+        background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.04));
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+      }
+      .cardPad { padding: 18px; }
+      .tag {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        color: var(--primary);
+        background: rgba(156, 255, 87, 0.12);
+        border: 1px solid rgba(156, 255, 87, 0.22);
+      }
+      .heroTitle {
+        margin: 10px 0 0;
+        font-family: "Fraunces", ui-serif, Georgia;
+        font-variation-settings: "SOFT" 70;
+        font-size: clamp(38px, 6vw, 64px);
+        line-height: 0.95;
+        letter-spacing: -0.03em;
+      }
+      .heroP { margin: 14px 0 0; color: var(--muted); max-width: 56ch; }
+
+.stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+      .stat { padding: 12px 14px; min-width: 140px; }
+      .statLabel { font-size: 12px; color: var(--muted); }
+      .statValue {
+        margin-top: 6px;
+        font-family: "Fraunces", ui-serif, Georgia;
+        font-variation-settings: "SOFT" 70;
+        font-size: 24px;
+        letter-spacing: -0.02em;
+      }
+
+hr.sep {
+        border: 0;
+        height: 1px;
+        background: rgba(255,255,255,0.10);
+        margin: 22px 0;
+      }
+
+.menuHeader { display: flex; justify-content: space-between; align-items: end; gap: 12px; }
+      .menuHeader h2 {
+        margin: 0;
+        font-family: "Fraunces", ui-serif, Georgia;
+        font-variation-settings: "SOFT" 70;
+        font-size: 34px;
+        letter-spacing: -0.02em;
+      }
+      .menuHeader p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+
+.categoryTitle {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 22px 0 10px;
+      }
+      .categoryTitle .line { height: 1px; background: rgba(255,255,255,0.10); flex: 1; }
+      .categoryTitle .name {
+        font-family: "Fraunces", ui-serif, Georgia;
+        font-variation-settings: "SOFT" 70;
+        font-size: 20px;
+        letter-spacing: -0.02em;
+      }
+
+.menuGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      @media (max-width: 760px) { .menuGrid { grid-template-columns: 1fr; } }
+
+.item { overflow: hidden; }
+      .itemMain { padding: 14px; display: flex; justify-content: space-between; gap: 14px; }
+      .itemName { font-weight: 650; }
+      .itemDesc { margin-top: 6px; font-size: 13px; color: var(--muted); }
+      .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .badge {
+        font-size: 11px;
+        padding: 4px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(255,255,255,0.12);
+        background: rgba(255,255,255,0.06);
+        color: var(--text);
+      }
+      .badge.spicy { background: rgba(255,106,61,0.16); border-color: rgba(255,106,61,0.28); }
+      .badge.veggie { background: rgba(156,255,87,0.10); border-color: rgba(156,255,87,0.22); }
+
+.right { text-align: right; min-width: 120px; }
+      .price { font-weight: 650; font-variant-numeric: tabular-nums; }
+
+.btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(255,255,255,0.12);
+        background: rgba(255,255,255,0.06);
+        color: var(--text);
+        cursor: pointer;
+        user-select: none;
+      }
+      .btn:hover { background: rgba(255,255,255,0.09); }
+
+.btnPrimary {
+        border-color: rgba(156,255,87,0.25);
+        background: var(--primary);
+        color: var(--primaryText);
+        font-weight: 700;
+      }
+      .btnPrimary:hover { filter: brightness(0.98); }
+
+.bar { height: 4px; background: rgba(156, 255, 87, 0.30); }
+
+/* Drawer */
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.55);
+        display: none;
+        z-index: 50;
+      }
+      .drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: min(440px, 100%);
+        height: 100%;
+        background: rgba(11,14,20,0.92);
+        backdrop-filter: blur(10px);
+        border-left: 1px solid rgba(255,255,255,0.10);
+        transform: translateX(100%);
+        transition: transform 180ms ease;
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+      }
+      .drawer.open { transform: translateX(0); }
+      .backdrop.open { display: block; }
+      .drawerHeader { padding: 16px; }
+      .drawerHeader h3 {
+        margin: 0;
+        font-family: "Fraunces", ui-serif, Georgia;
+        font-variation-settings: "SOFT" 70;
+        font-size: 22px;
+      }
+      .drawerHeader p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+      .drawerBody { padding: 0 16px 16px; overflow: auto; flex: 1; }
+      .lineItem {
+        padding: 12px;
+        border: 1px solid rgba(255,255,255,0.10);
+        background: rgba(255,255,255,0.04);
+        border-radius: 14px;
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      .qtyControls { display: inline-flex; align-items: center; gap: 8px; }
+      .iconBtn {
+        width: 34px;
+        height: 34px;
+        border-radius: 12px;
+        border: 1px solid rgba(255,255,255,0.14);
+        background: rgba(255,255,255,0.06);
+        color: var(--text);
+        cursor: pointer;
+      }
+      .iconBtn:hover { background: rgba(255,255,255,0.10); }
+      .qty { width: 22px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.drawerFooter { padding: 16px; border-top: 1px solid rgba(255,255,255,0.08); }
+      .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+      .muted { color: var(--muted); }
+
+.toggleGroup { display: flex; gap: 8px; margin-top: 10px; }
+      .toggle {
+        flex: 1;
+        padding: 10px 10px;
+        border-radius: 14px;
+        border: 1px solid rgba(255,255,255,0.12);
+        background: rgba(255,255,255,0.06);
+        cursor: pointer;
+        text-align: center;
+        font-weight: 650;
+      }
+      .toggle.active { background: rgba(156,255,87,0.16); border-color: rgba(156,255,87,0.28); }
+
+.field { margin-top: 10px; }
+      .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+      .input, .textarea {
+        width: 100%;
+        border-radius: 14px;
+        border: 1px solid rgba(255,255,255,0.12);
+        background: rgba(255,255,255,0.05);
+        color: var(--text);
+        padding: 10px 12px;
+        outline: none;
+      }
+      .textarea { min-height: 72px; resize: vertical; }
+      .input:focus, .textarea:focus { border-color: rgba(156,255,87,0.35); box-shadow: 0 0 0 4px rgba(156,255,87,0.10); }
+
+.actions { display: flex; gap: 10px; margin-top: 12px; }
+      .actions .btn { flex: 1; }
+
+/* Mobile sticky cart */
+      .stickyCart {
+        position: fixed;
+        bottom: 14px;
+        left: 0;
+        right: 0;
+        z-index: 40;
+        display: none;
+        justify-content: center;
+        padding: 0 16px;
+      }
+      @media (max-width: 760px) { .stickyCart { display: flex; } }
+      .stickyCart .btn { width: 100%; max-width: 520px; justify-content: space-between; }
+
+.toast {
+        position: fixed;
+        left: 50%;
+        bottom: 84px;
+        transform: translateX(-50%);
+        background: rgba(11, 14, 20, 0.92);
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 14px;
+        padding: 10px 12px;
+        color: var(--text);
+        box-shadow: var(--shadow);
+        max-width: min(520px, calc(100% - 28px));
+        display: none;
+        z-index: 70;
+      }
+      .toast.show { display: block; }
+      .toastTitle { font-weight: 700; }
+      .toastDesc { margin-top: 2px; font-size: 13px; color: var(--muted); }
+
+footer { margin-top: 38px; color: rgba(255,255,255,0.55); font-size: 12px; }
+      code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.95em; }
+    </style>
+  </head>
+
+<body>
+    <div class="noise" aria-hidden="true"></div>
+
+<header>
+      <div class="topbar">
+        <div class="brand">
+          <div class="logo" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M6 10V7a6 6 0 1 1 12 0v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M8 10v11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M16 10v11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M4 10h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M6 21h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div style="min-width: 0">
+            <h1>Night Owl Diner</h1>
+            <div class="sub" id="tableText">No table detected — open via QR (e.g., <code>?table=12</code>)</div>
+          </div>
+        </div>
+
+<button class="pill" id="openCartBtn" type="button">
+          <span aria-hidden="true">🛍️</span>
+          <span>Cart</span>
+          <span id="cartCountPill" style="display:none; margin-left: 4px; background: var(--primary); color: var(--primaryText); padding: 2px 8px; border-radius: 999px; font-weight: 800; font-size: 12px;">0</span>
+        </button>
+      </div>
+    </header>
+
+<div class="wrap">
+      <section class="gridHero">
+        <div>
+          <div class="tag">Scan → Menu → Order</div>
+          <div class="heroTitle">Tap the menu.<br />We’ll bring the chaos.</div>
+          <p class="heroP">
+            Single-file landing page for simple hosting. It reads your <b>table number</b> from the URL and lets you build a cart.
+          </p>
+
+<div class="stats">
+            <div class="card stat">
+              <div class="statLabel">Detected table</div>
+              <div class="statValue" id="tableStat">—</div>
+            </div>
+            <div class="card stat">
+              <div class="statLabel">Cart items</div>
+              <div class="statValue" id="itemsStat">0</div>
+            </div>
+            <div class="card stat">
+              <div class="statLabel">Subtotal</div>
+              <div class="statValue" id="subtotalStat">RM 0.00</div>
+            </div>
+          </div>
+        </div>
+
+<div class="card cardPad">
+          <div style="font-family: 'Fraunces', ui-serif; font-variation-settings: 'SOFT' 70; font-size: 20px;">Table detection</div>
+          <div style="margin-top: 10px; color: var(--muted); font-size: 14px;">
+            This page identifies your table from the QR URL.
+          </div>
+          <hr class="sep" />
+          <div style="font-size: 12px; color: var(--muted);">
+            If you don’t see a table number at the top, open the page using your table’s QR code.
+          </div>
+        </div>
+      </section>
+
+<hr class="sep" />
+
+<section>
+        <div class="menuHeader">
+          <div>
+            <h2>Menu</h2>
+            <p>Prices in RM. Tap “Add” to add to cart.</p>
+          </div>
+          <button class="btn" id="openCartBtn2" type="button">Open cart</button>
+        </div>
+
+<div id="menuRoot"></div>
+      </section>
+
+<footer>
+        Built as a demo single-file landing page for QR table ordering.
+      </footer>
+    </div>
+
+<!-- Mobile sticky cart -->
+    <div class="stickyCart">
+      <button class="btn btnPrimary" id="mobileCartBtn" type="button">
+        <span style="display:flex; align-items:center; gap:8px;"><span aria-hidden="true">🛍️</span> Cart</span>
+        <span id="mobileCartSummary" style="font-variant-numeric: tabular-nums;">0 • RM 0.00</span>
+      </button>
+    </div>
+
+<!-- Drawer -->
+    <div class="backdrop" id="backdrop"></div>
+    <aside class="drawer" id="drawer" aria-label="Cart">
+      <div class="drawerHeader">
+        <div class="row" style="align-items:flex-start;">
+          <div>
+            <h3>Your cart</h3>
+            <p id="drawerSub">Add a table number via URL to place a dine-in order.</p>
+          </div>
+          <button class="pill" id="closeCartBtn" type="button" aria-label="Close cart">✕</button>
+        </div>
+      </div>
+
+<div class="drawerBody" id="drawerBody"></div>
+
+<div class="drawerFooter">
+        <div class="row" style="font-size: 14px;">
+          <span class="muted">Subtotal</span>
+          <span id="drawerSubtotal" style="font-weight:800; font-variant-numeric: tabular-nums;">RM 0.00</span>
+        </div>
+
+<div class="toggleGroup" role="tablist" aria-label="Order type">
+          <button class="toggle active" id="typeDineIn" type="button">Dine-in</button>
+          <button class="toggle" id="typeTakeAway" type="button">Take-away</button>
+        </div>
+
+<div class="field" id="takeAwayField" style="display:none;">
+          <label for="custName">Take-away details (optional)</label>
+          <input class="input" id="custName" placeholder="Name / pickup time" />
+          <div style="margin-top:8px; font-size:12px; color: var(--muted);">
+            Take-away orders will be sent to WhatsApp: <b>012-9324800</b>
+          </div>
+        </div>
+
+<div class="field">
+          <label for="notes">Notes (optional)</label>
+          <textarea class="textarea" id="notes" placeholder="No onions, less spicy, etc."></textarea>
+        </div>
+
+<div class="actions">
+          <button class="btn" id="clearBtn" type="button">Clear</button>
+          <button class="btn btnPrimary" id="submitBtn" type="button">Submit order</button>
+        </div>
+
+<div style="margin-top:10px; font-size: 12px; color: var(--muted);">
+          Important: Browsers cannot send WhatsApp messages silently. The best available option is a WhatsApp deep link
+          (opens the app if installed) or a web link.
+        </div>
+      </div>
+    </aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+      <div class="toastTitle" id="toastTitle">Saved</div>
+      <div class="toastDesc" id="toastDesc">Done.</div>
+    </div>
+
+<script>
+      // -------- Menu data --------
+      const MENU = [
+        {
+          id: "sig-1",
+          name: "Midnight Smash Burger",
+          description: "Double beef, diner sauce, pickles, charred onion — messy by design.",
+          price: 18.0,
+          category: "Signature",
+        },
+        {
+          id: "sig-2",
+          name: "Neon-Lime Chicken",
+          description: "Grilled thigh, citrus glaze, black pepper heat, crunchy slaw.",
+          price: 16.5,
+          category: "Signature",
+          spicy: true,
+        },
+        {
+          id: "main-1",
+          name: "Buttermilk Crispy Chicken",
+          description: "Golden crunch, tangy dip, served with seasoned fries.",
+          price: 17.5,
+          category: "Mains",
+        },
+        {
+          id: "main-2",
+          name: "Charred Mushroom Pasta",
+          description: "Creamy garlic, mushrooms, parmesan, herbs.",
+          price: 15.0,
+          category: "Mains",
+          veggie: true,
+        },
+        {
+          id: "main-3",
+          name: "Chili Oil Noodles",
+          description: "Silky noodles, aromatic chili oil, sesame, scallions.",
+          price: 13.0,
+          category: "Mains",
+          spicy: true,
+        },
+        {
+          id: "side-1",
+          name: "Fries (Diner Dust)",
+          description: "Crispy fries, paprika salt, lime zest.",
+          price: 6.5,
+          category: "Sides",
+          veggie: true,
+        },
+        {
+          id: "side-2",
+          name: "Pickle Plate",
+          description: "Pickles, jalapeños, citrus onions — cut through the richness.",
+          price: 5.0,
+          category: "Sides",
+          veggie: true,
+        },
+        {
+          id: "drink-1",
+          name: "Iced Lemon Tea",
+          description: "Bright, cold, and dangerously easy to finish.",
+          price: 4.5,
+          category: "Drinks",
+        },
+        {
+          id: "drink-2",
+          name: "Cola",
+          description: "Classic fizz.",
+          price: 4.0,
+          category: "Drinks",
+        },
+        {
+          id: "drink-3",
+          name: "Sparkling Lime",
+          description: "Soda + lime + salt rim vibe.",
+          price: 5.0,
+          category: "Drinks",
+        },
+      ];
+
+      const CATEGORY_ORDER = ["Signature", "Mains", "Sides", "Drinks"];
+
+      // -------- State --------
+      const cart = new Map(); // id -> { item, qty }
+      let orderType = "dine-in"; // dine-in | take-away
+      let tableNo = null;
+
+      // -------- Utils --------
+      const RM = (v) => `RM ${Number(v).toFixed(2)}`;
+
+      function showToast(title, desc) {
+        const t = document.getElementById("toast");
+        document.getElementById("toastTitle").textContent = title;
+        document.getElementById("toastDesc").textContent = desc;
+        t.classList.add("show");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => t.classList.remove("show"), 2200);
+      }
+
+      function parseTableNo() {
+        // Supports:
+        // - ?table=12
+        // - #/?table=12 (hash-router style)
+        // - #/t/12
+        const u = new URL(window.location.href);
+        const fromSearch = u.searchParams.get("table");
+        if (fromSearch) return fromSearch;
+
+        const hash = u.hash || "";
+        const hashQuery = hash.includes("?") ? hash.split("?")[1] : "";
+        const fromHashQuery = new URLSearchParams(hashQuery).get("table");
+        if (fromHashQuery) return fromHashQuery;
+
+        const m = hash.match(/#\/(?:t|table)\/(\d+)/i);
+        if (m && m[1]) return m[1];
+
+        return null;
+      }
+
+      function cartCount() {
+        let n = 0;
+        for (const [, line] of cart) n += line.qty;
+        return n;
+      }
+
+      function cartSubtotal() {
+        let s = 0;
+        for (const [, line] of cart) s += line.qty * line.item.price;
+        return s;
+      }
+
+      function setOrderType(next) {
+        orderType = next;
+        document.getElementById("typeDineIn").classList.toggle("active", orderType === "dine-in");
+        document.getElementById("typeTakeAway").classList.toggle("active", orderType === "take-away");
+        document.getElementById("takeAwayField").style.display = orderType === "take-away" ? "block" : "none";
+
+        const sub = document.getElementById("drawerSub");
+        if (orderType === "dine-in") {
+          sub.textContent = tableNo ? `Table ${tableNo}` : "Add a table number via URL to place a dine-in order.";
+        } else {
+          sub.textContent = "Take-away order will be sent via WhatsApp.";
+        }
+      }
+
+      function openCart() {
+        document.getElementById("backdrop").classList.add("open");
+        document.getElementById("drawer").classList.add("open");
+        renderCart();
+      }
+      function closeCart() {
+        document.getElementById("backdrop").classList.remove("open");
+        document.getElementById("drawer").classList.remove("open");
+      }
+
+      // -------- WhatsApp sending --------
+      // Reality check: without WhatsApp Business API (server-side), you cannot send a WhatsApp message directly
+      // from a browser without opening WhatsApp.
+      // Best options:
+      // 1) whatsapp://send?phone=...&text=...  (opens WhatsApp app on mobile)
+      // 2) https://wa.me/<phone>?text=...       (opens WhatsApp; web on desktop, app on mobile)
+      function sendToWhatsApp(phoneE164, message) {
+        const encoded = encodeURIComponent(message);
+        const deepLink = `whatsapp://send?phone=${phoneE164}&text=${encoded}`;
+        const webLink = `https://wa.me/${phoneE164}?text=${encoded}`;
+
+        // Try deep-link first (best for mobile), then fallback.
+        // Note: many browsers will block deep-links unless triggered by a user click.
+        const start = Date.now();
+        window.location.href = deepLink;
+        setTimeout(() => {
+          // If the app didn't open, user stays in the browser; fallback to web link.
+          if (Date.now() - start < 1400) {
+            window.open(webLink, "_blank", "noopener,noreferrer");
+          }
+        }, 800);
+      }
+
+      function buildOrderMessage() {
+        const lines = Array.from(cart.values());
+        const subtotal = cartSubtotal();
+        const notes = document.getElementById("notes").value.trim();
+        const cust = document.getElementById("custName").value.trim();
+
+        const header = orderType === "dine-in" ? `DINE-IN ORDER (Table ${tableNo || "?"})` : "TAKE-AWAY ORDER";
+        const meta = [];
+        if (orderType === "take-away" && cust) meta.push(`Customer: ${cust}`);
+        if (notes) meta.push(`Notes: ${notes}`);
+
+        const itemLines = lines
+          .map((l) => `- ${l.qty}x ${l.item.name} (RM ${l.item.price.toFixed(2)})`)
+          .join("\n");
+
+        return [
+          header,
+          meta.length ? meta.join("\n") : null,
+          "",
+          "Items:",
+          itemLines,
+          "",
+          `Subtotal: ${RM(subtotal)}`,
+          "",
+          `Time: ${new Date().toLocaleString()}`,
+        ]
+          .filter(Boolean)
+          .join("\n");
+      }
+
+      // -------- Rendering --------
+      function renderMenu() {
+        const root = document.getElementById("menuRoot");
+        root.innerHTML = "";
+
+        for (const cat of CATEGORY_ORDER) {
+          const items = MENU.filter((m) => m.category === cat);
+          if (!items.length) continue;
+
+          const title = document.createElement("div");
+          title.className = "categoryTitle";
+          title.innerHTML = `<div class="line"></div><div class="name">${cat}</div><div class="line"></div>`;
+
+          const grid = document.createElement("div");
+          grid.className = "menuGrid";
+
+          for (const item of items) {
+            const el = document.createElement("div");
+            el.className = "card item";
+
+            const leftBadges = [
+              item.spicy ? `<span class="badge spicy">Spicy</span>` : "",
+              item.veggie ? `<span class="badge veggie">Veggie</span>` : "",
+            ].join("");
+
+            el.innerHTML = `
+              <div class="itemMain">
+                <div style="min-width: 0;">
+                  <div class="itemName">${item.name}</div>
+                  <div class="itemDesc">${item.description}</div>
+                  <div class="badges">${leftBadges}</div>
+                </div>
+                <div class="right">
+                  <div class="price">${RM(item.price)}</div>
+                  <div style="margin-top: 10px;">
+                    <button class="btn btnPrimary" data-add="${item.id}" type="button">＋ Add</button>
+                  </div>
+                </div>
+              </div>
+              <div class="bar" aria-hidden="true"></div>
+            `;
+
+            grid.appendChild(el);
+          }
+
+          root.appendChild(title);
+          root.appendChild(grid);
+        }
+
+        root.addEventListener("click", (e) => {
+          const btn = e.target.closest("button[data-add]");
+          if (!btn) return;
+          const id = btn.getAttribute("data-add");
+          const item = MENU.find((m) => m.id === id);
+          if (!item) return;
+
+          const existing = cart.get(id);
+          cart.set(id, { item, qty: (existing?.qty || 0) + 1 });
+          updateTopUI();
+          showToast("Added", item.name);
+
+          if (cartCount() === 1) openCart();
+        });
+      }
+
+      function renderCart() {
+        const body = document.getElementById("drawerBody");
+        body.innerHTML = "";
+
+        const lines = Array.from(cart.values());
+        if (!lines.length) {
+          const empty = document.createElement("div");
+          empty.className = "card";
+          empty.style.padding = "14px";
+          empty.innerHTML = `<div style="color: var(--muted); font-size: 14px;">Nothing here yet. Add something loud.</div>`;
+          body.appendChild(empty);
+          document.getElementById("drawerSubtotal").textContent = RM(0);
+          return;
+        }
+
+        for (const line of lines) {
+          const row = document.createElement("div");
+          row.className = "lineItem";
+          row.innerHTML = `
+            <div style="min-width:0;">
+              <div style="font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${line.item.name}</div>
+              <div style="margin-top: 4px; font-size: 12px; color: var(--muted);">${RM(line.item.price)}</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="qtyControls">
+                <button class="iconBtn" data-dec="${line.item.id}" type="button">−</button>
+                <div class="qty">${line.qty}</div>
+                <button class="iconBtn" data-inc="${line.item.id}" type="button">＋</button>
+              </div>
+            </div>
+          `;
+          body.appendChild(row);
+        }
+
+        document.getElementById("drawerSubtotal").textContent = RM(cartSubtotal());
+
+        body.onclick = (e) => {
+          const inc = e.target.closest("button[data-inc]");
+          const dec = e.target.closest("button[data-dec]");
+          if (!inc && !dec) return;
+          const id = (inc || dec).getAttribute(inc ? "data-inc" : "data-dec");
+          const existing = cart.get(id);
+          if (!existing) return;
+
+          if (inc) {
+            existing.qty += 1;
+            cart.set(id, existing);
+          } else {
+            existing.qty -= 1;
+            if (existing.qty <= 0) cart.delete(id);
+            else cart.set(id, existing);
+          }
+
+          updateTopUI();
+          renderCart();
+        };
+      }
+
+      function updateTopUI() {
+        const count = cartCount();
+        const subtotal = cartSubtotal();
+
+        document.getElementById("itemsStat").textContent = String(count);
+        document.getElementById("subtotalStat").textContent = RM(subtotal);
+        document.getElementById("mobileCartSummary").textContent = `${count} • ${RM(subtotal)}`;
+
+        const pill = document.getElementById("cartCountPill");
+        if (count > 0) {
+          pill.style.display = "inline-block";
+          pill.textContent = String(count);
+        } else {
+          pill.style.display = "none";
+        }
+
+        document.getElementById("drawerSubtotal").textContent = RM(subtotal);
+      }
+
+      // -------- Submit order --------
+      function submitOrder() {
+        const count = cartCount();
+        if (count === 0) {
+          showToast("Cart empty", "Add items first.");
+          return;
+        }
+
+        if (orderType === "dine-in" && !tableNo) {
+          showToast("Missing table", "Open this page from a table QR (e.g., ?table=12)." );
+          return;
+        }
+
+        const orderId = Math.random().toString(36).slice(2, 7).toUpperCase();
+        const msg = buildOrderMessage();
+
+        if (orderType === "take-away") {
+          // Malaysia: 012-9324800 -> E.164: 60129324800
+          sendToWhatsApp("60129324800", msg);
+          showToast("Sending to WhatsApp", `Order ${orderId} prepared.`);
+        } else {
+          // Demo only: just confirm.
+          showToast("Order submitted (demo)", `Order ${orderId} • Table ${tableNo} • ${RM(cartSubtotal())}`);
+        }
+
+        // Always save last order locally for convenience
+        try {
+          localStorage.setItem(
+            "singlefile:lastOrder",
+            JSON.stringify({ id: orderId, type: orderType, tableNo, cart: Array.from(cart.values()), subtotal: cartSubtotal(), at: new Date().toISOString() })
+          );
+        } catch {}
+
+        cart.clear();
+        updateTopUI();
+        renderCart();
+        closeCart();
+      }
+
+      function clearCart() {
+        cart.clear();
+        updateTopUI();
+        renderCart();
+        showToast("Cleared", "Cart cleared.");
+      }
+
+      // -------- Init --------
+      (function init() {
+        tableNo = parseTableNo();
+
+        const tableText = document.getElementById("tableText");
+        const tableStat = document.getElementById("tableStat");
+        if (tableNo) {
+          tableText.textContent = `Serving Table ${tableNo}`;
+          tableStat.textContent = `#${tableNo}`;
+          document.getElementById("drawerSub").textContent = `Table ${tableNo}`;
+        } else {
+          tableText.innerHTML = `No table detected — open via QR (e.g., <code>?table=12</code>)`;
+          tableStat.textContent = "—";
+        }
+
+        renderMenu();
+        updateTopUI();
+        setOrderType("dine-in");
+
+        // Buttons
+        document.getElementById("openCartBtn").addEventListener("click", openCart);
+        document.getElementById("openCartBtn2").addEventListener("click", openCart);
+        document.getElementById("mobileCartBtn").addEventListener("click", openCart);
+        document.getElementById("closeCartBtn").addEventListener("click", closeCart);
+        document.getElementById("backdrop").addEventListener("click", closeCart);
+
+        document.getElementById("typeDineIn").addEventListener("click", () => setOrderType("dine-in"));
+        document.getElementById("typeTakeAway").addEventListener("click", () => setOrderType("take-away"));
+
+        document.getElementById("submitBtn").addEventListener("click", submitOrder);
+        document.getElementById("clearBtn").addEventListener("click", clearCart);
+
+        // Close drawer on ESC
+        window.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") closeCart();
+        });
+      })();
+    </script>
+  </body>
+</html>
